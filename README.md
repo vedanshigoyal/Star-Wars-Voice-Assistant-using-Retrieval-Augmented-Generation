@@ -1,0 +1,2 @@
+# Star-Wars-Voice-Assistant-using-Retrieval-Augmented-Generation
+Developed an intelligent voice-based conversational assistant capable of answering questions about the Star Wars universe using a Retrieval-Augmented Generation (RAG) architecture. The system combines speech recognition, semantic search, large language models, and speech synthesis to provide natural and context-aware voice interactions.
