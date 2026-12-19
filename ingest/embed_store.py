@@ -12,7 +12,7 @@ load_dotenv()
 client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
 chroma_client = chromadb.PersistentClient(path="./chroma_db")
 COLLECTION_NAME = "starwars"
-EMBEDDING_MODEL = "models/gemini-embedding-001"6h
+EMBEDDING_MODEL = "models/gemini-embedding-001"
 
 
 def get_embedding(text: str, retries: int = 5) -> list[float]:
