@@ -1,4 +1,4 @@
-# fix_chunk.py
+# fix_chunk.py — Retry a single failed chunk
 import os
 import time
 import chromadb
@@ -6,13 +6,14 @@ from google import genai
 from google.genai import types
 from dotenv import load_dotenv
 from ingest.scraper import load_all_pages
+from config import COLLECTION_NAME, EMBEDDING_MODEL
 
 load_dotenv()
 
 client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
 chroma_client = chromadb.PersistentClient(path="./chroma_db")
-EMBEDDING_MODEL = "models/gemini-embedding-001"
-FAILED_INDEX = 80  # the chunk that failed
+FAILED_INDEX = 80
+
 
 def get_embedding(text: str) -> list[float]:
     response = client.models.embed_content(
@@ -22,14 +23,15 @@ def get_embedding(text: str) -> list[float]:
     )
     return response.embeddings[0].values
 
+
 chunks = load_all_pages()
-collection = chroma_client.get_collection("starwars")
+collection = chroma_client.get_collection(COLLECTION_NAME)
 
 chunk = chunks[FAILED_INDEX]
 print(f"Retrying chunk {FAILED_INDEX}: [{chunk['source']}]")
 print(f"Text preview: {chunk['text'][:100]}...")
 
-time.sleep(3)  # wait before hitting API
+time.sleep(3)
 try:
     embedding = get_embedding(chunk["text"])
     collection.add(

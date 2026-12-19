@@ -1,15 +1,13 @@
 # ingest/scraper.py
 import requests
 from bs4 import BeautifulSoup
+from config import SOURCE_URLS, TOPIC_NAME
 
-STAR_WARS_URL = "https://en.wikipedia.org/wiki/Star_Wars"
 
 def scrape_full_page(url: str) -> list[dict]:
-    """Scrapes all text content from a Wikipedia page including tables."""
     response = requests.get(url, timeout=15, headers={"User-Agent": "Mozilla/5.0"})
     soup = BeautifulSoup(response.text, "html.parser")
 
-    # Remove noise elements
     for tag in soup(["script", "style", "sup", "figure", ".mw-editsection", ".navbox", ".reflist", ".references"]):
         tag.decompose()
 
@@ -24,9 +22,7 @@ def scrape_full_page(url: str) -> list[dict]:
     for element in content_div.find_all(["h2", "h3", "h4", "p", "li", "tr"]):
         tag = element.name
 
-        # Section headers
         if tag in ["h2", "h3", "h4"]:
-            # Save previous section
             if current_text:
                 sections.append({
                     "section": current_section,
@@ -35,20 +31,17 @@ def scrape_full_page(url: str) -> list[dict]:
                 current_text = []
             current_section = element.get_text(strip=True).replace("[edit]", "")
 
-        # Regular content
         elif tag in ["p", "li"]:
             text = element.get_text(strip=True)
-            if text and len(text) > 30:  # skip short/empty lines
+            if text and len(text) > 30:
                 current_text.append(text)
 
-        # Table rows — useful for film/TV listings
         elif tag == "tr":
             cells = [td.get_text(strip=True) for td in element.find_all(["td", "th"])]
             row_text = " | ".join(c for c in cells if c)
             if row_text and len(row_text) > 20:
                 current_text.append(row_text)
 
-    # Save last section
     if current_text:
         sections.append({
             "section": current_section,
@@ -70,20 +63,28 @@ def chunk_text(text: str, chunk_size: int = 400, overlap: int = 50) -> list[str]
 
 
 def load_all_pages() -> list[dict]:
-    print("Scraping: Star Wars Wikipedia page (full)...")
-    sections = scrape_full_page(STAR_WARS_URL)
-
     all_chunks = []
-    for section in sections:
-        chunks = chunk_text(section["text"])
-        for i, chunk in enumerate(chunks):
-            all_chunks.append({
-                "text": chunk,
-                "source": f"Star Wars - {section['section']}",
-                "chunk_id": f"starwars_{section['section'].replace(' ', '_')[:40]}_{i}"
-            })
 
-    print(f"  ✓ {len(sections)} sections → {len(all_chunks)} total chunks")
+    for url in SOURCE_URLS:
+        print(f"Scraping: {url} ...")
+        sections = scrape_full_page(url)
+
+        page_title = url.split("/wiki/")[-1].replace("_", " ") if "/wiki/" in url else TOPIC_NAME
+
+        for section in sections:
+            chunks = chunk_text(section["text"])
+            for i, chunk in enumerate(chunks):
+                safe_section = section["section"].replace(" ", "_")[:40]
+                safe_title = page_title.replace(" ", "_")[:30]
+                all_chunks.append({
+                    "text": chunk,
+                    "source": f"{page_title} - {section['section']}",
+                    "chunk_id": f"{safe_title}_{safe_section}_{i}"
+                })
+
+        print(f"  ✓ {len(sections)} sections from {page_title}")
+
+    print(f"\n✓ Total: {len(all_chunks)} chunks from {len(SOURCE_URLS)} page(s)")
     return all_chunks
 
 

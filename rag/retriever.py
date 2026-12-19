@@ -4,20 +4,19 @@ import chromadb
 from google import genai
 from google.genai import types
 from dotenv import load_dotenv
+from config import COLLECTION_NAME, EMBEDDING_MODEL
 
 load_dotenv()
 
 client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
 chroma_client = chromadb.PersistentClient(path="./chroma_db")
-EMBEDDING_MODEL = "models/gemini-embedding-001"
-COLLECTION_NAME = "starwars"
 
 
 def get_query_embedding(text: str) -> list[float]:
     response = client.models.embed_content(
         model=EMBEDDING_MODEL,
         contents=text,
-        config=types.EmbedContentConfig(task_type="RETRIEVAL_QUERY")  # query, not document
+        config=types.EmbedContentConfig(task_type="RETRIEVAL_QUERY")
     )
     return response.embeddings[0].values
 
@@ -41,7 +40,7 @@ def retrieve(query: str, top_k: int = 5) -> list[dict]:
         chunks.append({
             "text": doc,
             "source": meta["source"],
-            "score": round(1 - dist, 3)  # cosine similarity (higher = better)
+            "score": round(1 - dist, 3)
         })
 
     return chunks

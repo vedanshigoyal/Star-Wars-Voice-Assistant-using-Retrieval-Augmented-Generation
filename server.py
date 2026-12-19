@@ -1,6 +1,4 @@
-# server.py  — drop this in your starwars-voice-rag root
-# Bridges the new voice frontend to your existing STT / RAG / TTS pipeline.
-# Run with: uvicorn server:app --reload --port 8000
+# server.py — Run with: uvicorn server:app --reload --port 8000
 
 import os
 import json
@@ -16,10 +14,10 @@ from fastapi.responses import FileResponse
 from dotenv import load_dotenv
 load_dotenv()
 
-# ── your existing modules ──────────────────────────────────────────────────
 from voice.stt import transcribe
 from rag.generator import answer
-from voice.tts import generate_audio   # see note below
+from voice.tts import generate_audio
+from config import TOPIC_NAME
 
 app = FastAPI()
 

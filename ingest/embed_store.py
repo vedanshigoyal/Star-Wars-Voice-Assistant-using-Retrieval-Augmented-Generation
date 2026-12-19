@@ -6,17 +6,15 @@ from google import genai
 from google.genai import types
 from dotenv import load_dotenv
 from ingest.scraper import load_all_pages
+from config import COLLECTION_NAME, EMBEDDING_MODEL
 
 load_dotenv()
 
 client = genai.Client(api_key=os.getenv("GEMINI_API_KEY"))
 chroma_client = chromadb.PersistentClient(path="./chroma_db")
-COLLECTION_NAME = "starwars"
-EMBEDDING_MODEL = "models/gemini-embedding-001"
 
 
 def get_embedding(text: str, retries: int = 5) -> list[float]:
-    """Embed with exponential backoff on rate limit errors."""
     for attempt in range(retries):
         try:
             response = client.models.embed_content(
@@ -27,7 +25,7 @@ def get_embedding(text: str, retries: int = 5) -> list[float]:
             return response.embeddings[0].values
         except Exception as e:
             if "429" in str(e):
-                wait = 2 ** attempt  # 1s, 2s, 4s, 8s, 16s
+                wait = 2 ** attempt
                 print(f"    Rate limited. Waiting {wait}s before retry {attempt+1}/{retries}...")
                 time.sleep(wait)
             else:
@@ -36,7 +34,6 @@ def get_embedding(text: str, retries: int = 5) -> list[float]:
 
 
 def build_vector_store():
-    # Always start fresh
     try:
         chroma_client.delete_collection(COLLECTION_NAME)
         print("Deleted old collection.")
@@ -64,7 +61,7 @@ def build_vector_store():
             if (i + 1) % 10 == 0:
                 print(f"  ✓ Stored {i + 1}/{len(chunks)} chunks...")
 
-            time.sleep(0.5)  # 0.5s delay = ~120 req/min, well within free tier limit
+            time.sleep(0.5)
 
         except Exception as e:
             print(f"  ✗ Permanently failed chunk {i}: {e}")
