@@ -1,0 +1,13 @@
+fastapi
+uvicorn
+python-dotenv
+python-multipart
+groq
+google-genai
+chromadb
+deepgram-sdk
+elevenlabs
+pyaudio
+pygame
+beautifulsoup4
+requests
