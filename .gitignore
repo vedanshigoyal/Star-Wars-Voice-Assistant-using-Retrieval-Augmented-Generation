@@ -1,1 +1,5 @@
--e "venv/\n__pycache__/\nchroma_db/\ntmp_audio/\n.env" 
+venv/
+__pycache__/
+chroma_db/
+tmp_audio/
+.env
